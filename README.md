@@ -53,12 +53,12 @@ maps from an environment's variables:
 
 ```hcl
 module "key_vault" {
-  source = "git::https://github.com/AIRCLOUD-PL/azure-key-vault-module.git?ref=v1.0.0"
+  source = "git::https://github.com/AIRCLOUD-PL/azure-key-vault-module.git?ref=v2.0.0"
   # ...
 }
 
 module "aks" {
-  source = "git::https://github.com/AIRCLOUD-PL/azure-aks-module.git?ref=v1.0.0"
+  source = "git::https://github.com/AIRCLOUD-PL/azure-aks-module.git?ref=v2.0.0"
   # ...
 }
 ```
