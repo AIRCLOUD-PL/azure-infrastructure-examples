@@ -10,25 +10,50 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Release](https://img.shields.io/github/v/release/AIRCLOUD-PL/azure-infrastructure-examples?sort=semver)](https://github.com/AIRCLOUD-PL/azure-infrastructure-examples/releases)
 
-Parameter sets and scaffolding for running the AIRCLOUD Azure modules across several
-environments. This repository is **not a module** and has no root configuration.
+Parameter sets and **composed, validated examples** of real AIRCLOUD-PL modules wired
+together, end to end. This repository is **not a module** and has no root configuration —
+it is where the per-module `examples/` directories meet, so you can see several modules
+working as one stack instead of in isolation.
 
-> **Status:** the repository currently holds the variable definitions for the UAT and PROD
-> environments and two example stubs. For working, module-level examples see the
-> `examples/` directory of each module repository (listed in the
-> [module catalog](https://aircloud-pl.github.io/)).
+> **Status:** `examples/basic-stack/` composes resource group, virtual network and
+> storage account modules and passes `terraform init -backend=false && terraform validate`.
+> `examples/simple/` and `examples/complete/` remain stubs (module-call skeletons) pending
+> the same treatment. For single-module examples see the `examples/` directory of each
+> module repository (listed in the [module catalog](https://aircloud-pl.github.io/)).
 
 ## What's inside
 
 ```
 azure-infrastructure-examples/
 ├── environments/
-│   ├── uat/variables.tf     # UAT parameter set (naming prefixes, per-service config maps, locks, tags)
-│   └── prod/variables.tf    # PROD parameter set (same shape, production defaults)
+│   ├── uat/variables.tf       # UAT parameter set (naming prefixes, per-service config maps, locks, tags)
+│   └── prod/variables.tf      # PROD parameter set (same shape, production defaults)
 ├── examples/
-│   ├── simple/main.tf       # stub: module call skeleton
-│   └── complete/main.tf     # stub: module call skeleton
-└── test/examples_test.go    # Go test skeleton: checks that directories and docs exist
+│   ├── basic-stack/main.tf    # working example: resource group + vnet + storage account, wired together
+│   ├── simple/main.tf         # stub: module call skeleton
+│   └── complete/main.tf       # stub: module call skeleton
+└── test/examples_test.go      # Go test skeleton: checks that directories and docs exist
+```
+
+### `examples/basic-stack/`
+
+A minimal but real composition of three AIRCLOUD-PL modules:
+
+1. [`azure-resource-group-module`](https://github.com/AIRCLOUD-PL/azure-resource-group-module) creates the resource group.
+2. [`azure-virtual-network-module`](https://github.com/AIRCLOUD-PL/azure-virtual-network-module) creates a VNet with a dedicated subnet for private endpoints, inside that resource group.
+3. [`azure-storage-account-module`](https://github.com/AIRCLOUD-PL/azure-storage-account-module) creates a storage account in the same resource group, exposed only through a private endpoint in the vnet's subnet.
+
+The storage module's `resource_group_name`/`location` come from the resource group
+module's outputs, and its `private_endpoint_subnet_id` comes from the vnet module's
+`subnet_ids` output — so the three modules are genuinely linked, not just placed
+side by side.
+
+Try it locally (no Azure credentials needed to validate):
+
+```bash
+cd examples/basic-stack
+terraform init -backend=false
+terraform validate
 ```
 
 The environment variable files are organised by service: resource groups, virtual networks
@@ -49,16 +74,22 @@ and tags. Each service is configured through a map of objects (for example
 ## Usage
 
 Consume the modules from your own root configuration with a pinned tag and feed them the
-maps from an environment's variables:
+maps from an environment's variables. `examples/basic-stack/` shows the full pattern;
+in short:
 
 ```hcl
-module "key_vault" {
-  source = "git::https://github.com/AIRCLOUD-PL/azure-key-vault-module.git?ref=v2.0.0"
+module "resource_group" {
+  source = "git::https://github.com/AIRCLOUD-PL/azure-resource-group-module.git?ref=v2.0.0"
   # ...
 }
 
-module "aks" {
-  source = "git::https://github.com/AIRCLOUD-PL/azure-aks-module.git?ref=v2.0.0"
+module "vnet" {
+  source = "git::https://github.com/AIRCLOUD-PL/azure-virtual-network-module.git?ref=v2.0.0"
+  # ...
+}
+
+module "storage_account" {
+  source = "git::https://github.com/AIRCLOUD-PL/azure-storage-account-module.git?ref=v2.0.0"
   # ...
 }
 ```
